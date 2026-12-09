@@ -1,0 +1,10 @@
+require('dotenv').config();const bcrypt=require('bcryptjs'),mongoose=require('mongoose');
+const {User,Category,Product,Coupon}=require('../src/models');
+const P=[['Nova X Pro Smartphone','Electronics',54999,59999,12],['AeroBuds ANC Earbuds','Electronics',7999,9999,3],['Pulse Smartwatch S2','Electronics',12999,15999,20],['Quantum Laptop 14"','Electronics',89999,99999,6],['Urban Trek Sneakers','Fashion',3999,5499,40],['Midnight Hoodie','Fashion',2499,3299,0],['Aviator Sunglasses','Fashion',1799,2499,25],['Smart LED Desk Lamp','Home',1999,2599,15],['Barista Coffee Maker','Home',6499,7999,8],['Ergo Mesh Chair','Home',11999,14999,4],['Titan Yoga Mat','Sports',999,1499,60],['ProGrip Dumbbell Set','Sports',4499,5499,10]];
+(async()=>{await mongoose.connect(process.env.MONGO_URI||'mongodb://127.0.0.1:27017/shoppro');
+await Promise.all([User,Category,Product,Coupon].map(m=>m.deleteMany()));
+await User.create([{name:'Admin',email:'admin@shoppro.com',password:await bcrypt.hash('Admin@123',12),role:'admin'},{name:'Demo Customer',email:'demo@shoppro.com',password:await bcrypt.hash('Demo@1234',12)}]);
+const cats={};for(const n of [...new Set(P.map(p=>p[1]))])cats[n]=(await Category.create({name:n}))._id;
+await Product.create(P.map(p=>({name:p[0],category:cats[p[1]],price:p[2],mrp:p[3],stock:p[4],description:'Premium build quality, 1-year warranty and free returns within 7 days.',rating:4.4})));
+await Coupon.create([{code:'SAVE10',pct:10},{code:'CYAN20',pct:20,minOrder:5000}]);
+console.log('Seeded. Admin: admin@shoppro.com / Admin@123');process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

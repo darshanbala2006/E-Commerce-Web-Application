@@ -1,0 +1,23 @@
+require('dotenv').config();
+const express=require('express'),cors=require('cors'),helmet=require('helmet'),rate=require('express-rate-limit'),path=require('path');
+const connect=require('./src/config/db');
+if(!process.env.JWT_SECRET){console.error('Set JWT_SECRET in .env');process.exit(1)}
+const app=express();
+app.use(helmet({contentSecurityPolicy:false,crossOriginResourcePolicy:false}));
+app.use(cors({origin:process.env.CLIENT_URL||true}));
+app.use(express.json({limit:'1mb'}));
+app.use('/api/auth',rate({windowMs:15*60*1000,max:100}));
+app.use('/uploads',express.static(path.join(__dirname,'uploads')));
+app.use('/api/auth',require('./src/routes/auth'));
+app.use('/api/products',require('./src/routes/products'));
+app.use('/api/cart',require('./src/routes/cart'));
+app.use('/api/wishlist',require('./src/routes/wishlist'));
+app.use('/api/addresses',require('./src/routes/addresses'));
+app.use('/api/orders',require('./src/routes/orders'));
+app.use('/api/notifications',require('./src/routes/notifications'));
+app.use('/api/admin',require('./src/routes/admin'));
+app.get('/api/health',(q,s)=>s.json({ok:true}));
+app.use('/api',(q,s)=>s.status(404).json({message:'Route not found'}));
+app.use(express.static(path.join(__dirname,'frontend-demo')));
+app.use(require('./src/middleware/error'));
+connect().then(()=>app.listen(process.env.PORT||5000,()=>console.log('ShopPro running on port '+(process.env.PORT||5000))));
